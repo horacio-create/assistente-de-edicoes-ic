@@ -33,9 +33,11 @@ services:
       - exportacoes:/exportacoes         # pasta de exportação de Imagens (use /exportacoes)
       - cache:/home/indoor/.cache        # Chrome e modelo de remoção de fundo (baixados uma vez)
     shm_size: 1g                         # o Chrome usa /dev/shm; o padrão de 64 MB derruba renders (2 renders juntos)
-    mem_limit: 12g                       # dos 16 GB: sobra folga para o sistema, o Docker e o Caddy
+    mem_limit: 10g                       # dos 16 GB: sobra folga para o sistema, o Docker e o Nginx/PHP/MySQL do Forge
     cpus: 3.5                            # das 4 vCPUs: meia fica para o sistema e o Caddy responderem durante renders
   acesso:
+    # opcional: só sobe com COMPOSE_PROFILES=caddy. No servidor do Forge quem faz o HTTPS é o Nginx dele (portas 80/443).
+    profiles: ["caddy"]
     image: caddy:2-alpine
     container_name: assistente-edicoes-acesso
     restart: unless-stopped
