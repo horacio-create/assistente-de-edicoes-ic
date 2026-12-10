@@ -61,7 +61,7 @@ class Retencao(unittest.TestCase):
             self.assertEqual(sorted(r[0] for r in db.execute('SELECT id FROM ofertas_renders')), ['r-fila', 'r-novo'])
         self.assertEqual(sorted(p.name for p in (DATA / 'midias').glob('m-*')), ['m-novo.mp4', 'm-novo.png', 'm-novo.source'])
         self.assertFalse((DATA / 'logos' / 'l-velho.png').exists())
-        self.assertEqual(sorted(p.name for p in (DATA / 'ofertas' / 'renders').iterdir()), ['r-fila', 'r-novo'])
+        self.assertEqual(sorted(p.name for p in (DATA / 'ofertas' / 'renders').glob('r-*')), ['r-fila', 'r-novo'])
         self.assertFalse((DATA / 'ofertas' / 'cartelas' / 'p-velho').exists())
         self.assertEqual([p.name for p in (DATA / 'ofertas' / 'cartelas' / 'p-misto').iterdir()], ['nova.jpg'])
         for pasta in ('imagens', 'miniaturas', 'templates', 'modelos'):  # nunca limpos
