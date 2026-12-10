@@ -1,0 +1,42 @@
+# Servidor do Laravel Forge (Droplet da DigitalOcean, 8 GB). Quem faz HTTPS e proxy é o Nginx do Forge, então aqui não
+# há Caddy: o Nginx do site repassa para 127.0.0.1:8080. Passo a passo: README, "Deploy pelo Laravel Forge".
+# Deploy (script do Forge):  bash deploy/forge-deploy.sh
+# Primeiro superadmin, depois do primeiro deploy:
+#   docker compose -f deploy/compose.forge.yaml exec assistente python server.py criar-superadmin email@empresa.com.br
+name: assistente-edicoes
+services:
+  assistente:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: assistente-edicoes:latest
+    container_name: assistente-edicoes
+    environment:
+      INDOOR_ALLOWED_HOSTS: "*"           # qualquer nome que chegue pelo Nginx (a 8080 não sai da máquina)
+      INDOOR_AUTH: "1"                    # login, cargos e convites (ver README, "Usuários e acesso")
+      INDOOR_TRUSTED_PROXY: "*"           # confia no X-Forwarded-Proto do Nginx: cookie de sessão só em HTTPS
+      CLOCKIFY_API_KEY: ${CLOCKIFY_API_KEY:-}   # lida de deploy/.env, criado à mão no servidor
+      # Vagas (padrões para 8 GB, poucas pessoas): um trabalho pesado por vez, o resto espera na fila.
+      # Todas podem ser trocadas em deploy/.env, junto com INDOOR_CPUS/INDOOR_MEM, ao mudar o tamanho da máquina.
+      INDOOR_EXPORTS: ${INDOOR_EXPORTS:-1}   # exportações do editor em paralelo
+      INDOOR_IMPORTS: ${INDOOR_IMPORTS:-1}   # importações de vídeo/áudio/PDF em paralelo
+      INDOOR_LEVES: ${INDOOR_LEVES:-3}   # prévias, logos de MS6/EAP e vetorização em paralelo
+      OFERTAS_RENDERS: ${OFERTAS_RENDERS:-1}   # vídeos de Ofertas gerados ao mesmo tempo
+      OFERTAS_FUNDO: ${OFERTAS_FUNDO:-1}   # remoções de fundo ao mesmo tempo (modelo de IA pesado)
+      INDOOR_THREADS: ${INDOOR_THREADS:-12}   # requisições ao mesmo tempo; acima das vagas para o progresso não esperar
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"             # só a própria máquina; o Nginx do Forge é a entrada
+    volumes:
+      - dados:/dados                      # banco, mídias, vídeos e templates publicados
+      - exportacoes:/exportacoes          # pasta de exportação de Imagens (use /exportacoes)
+      - cache:/home/indoor/.cache         # Chrome e modelo de remoção de fundo (baixados uma vez)
+    shm_size: 1g                          # o Chrome usa /dev/shm; o padrão de 64 MB derruba renders
+    # limites vêm de deploy/.env (INDOOR_MEM, INDOOR_CPUS); os padrões servem a um Droplet de 8 GB e 2 vCPU.
+    # Com 4 vCPU, INDOOR_CPUS=3.5. O Docker recusa subir se INDOOR_CPUS passar do número de vCPUs da máquina.
+    mem_limit: ${INDOOR_MEM:-6g}          # dos 8 GB: sobra para o sistema, o Docker e o Nginx
+    cpus: ${INDOOR_CPUS:-1.5}             # meia vCPU fica para o Nginx e o SSH responderem durante renders
+volumes:
+  dados:
+  exportacoes:
+  cache:

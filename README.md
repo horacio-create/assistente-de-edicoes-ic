@@ -237,6 +237,60 @@ como pulado.
 
 Mudou `deploy/deploy-vm.sh`? Repita o passo 2: o script da VM não se atualiza sozinho.
 
+## Deploy pelo Laravel Forge
+
+Servidor criado pelo Forge num Droplet da DigitalOcean (tipo **Web server**, Ubuntu 24.04, 8 GB). O Nginx do Forge faz
+HTTPS e repassa para o container em `127.0.0.1:8080`, que roda com `deploy/compose.forge.yaml` (sem o Caddy do
+`compose.yaml`). O deploy é `deploy/forge-deploy.sh`: backup do banco, build, checagem de saúde e volta para a imagem
+anterior se falhar.
+
+1. **Docker e swap** (uma vez, SSH como root ou Recipe do Forge rodando como root):
+   ```bash
+   curl -fsSL https://get.docker.com | sh
+   usermod -aG docker forge        # usuário do site; se o site usa usuário isolado, use o nome dele
+   fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+   echo '/swapfile none swap sw 0 0' >> /etc/fstab
+   ```
+2. **DNS:** registro A de `assistente-edicao.indoorchannel.com.br` apontando para o IP do Droplet.
+3. **Site** no Forge: domínio acima, projeto genérico/estático (não Laravel), repositório e branch `main`, sem Composer.
+4. **Nginx** do site (Edit Nginx Configuration): troque os blocos `location / { try_files ... }` e
+   `location ~ \.php$ { ... }` pelo bloco abaixo, mantendo os `include forge-conf/...` e as linhas de SSL do Forge:
+   ```nginx
+   client_max_body_size 320M;          # encartes PDF de até 300 MB
+   location / {
+       proxy_pass http://127.0.0.1:8080;
+       proxy_http_version 1.1;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_read_timeout 600s;
+       proxy_send_timeout 600s;
+   }
+   ```
+5. **SSL:** Let's Encrypt no site, depois de o DNS propagar.
+6. **`deploy/.env`** no servidor (fora do git), na pasta do site:
+   ```
+   CLOCKIFY_API_KEY=...
+   INDOOR_CPUS=3.5      # só com 4 vCPU; com 2 vCPU deixe de fora (padrão 1.5); com 1 vCPU, 1
+   # vagas e memória também podem ser trocadas aqui (INDOOR_MEM, INDOOR_LEVES, INDOOR_THREADS…; ver compose.forge.yaml)
+   ```
+7. **Script de deploy** do site:
+   ```bash
+   cd $FORGE_SITE_PATH
+   git pull origin $FORGE_SITE_BRANCH
+   bash deploy/forge-deploy.sh
+   ```
+   Clique em **Deploy now**. O primeiro build leva vários minutos (Chrome, Node, dependências Python).
+8. **Primeiro superadmin** (SSH como `forge`, na pasta do site):
+   `docker compose -f deploy/compose.forge.yaml exec assistente python server.py criar-superadmin email@empresa.com.br`
+9. **Deploy automático só com testes verdes:** deixe o Quick Deploy desligado. Copie a URL do *Deploy Hook* do site e
+   cadastre no GitHub o secret `FORGE_DEPLOY_HOOK` (a URL) e a variable `FORGE_DEPLOY` = `1`. O job `deploy-forge` da CI
+   chama o hook e espera a versão do `version.py` aparecer em `/api/info`. Não defina `DEPLOY_HOST` junto: é o deploy
+   da VM antiga.
+
+Dados ficam nos volumes Docker (`assistente-edicoes_dados`); backups do banco em `/dados/backups` (10 últimos), dentro do
+mesmo volume. Ligue os backups do Droplet na DigitalOcean para ter cópia fora da máquina.
+
 ## Testes
 
 ```powershell
