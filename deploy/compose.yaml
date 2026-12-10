@@ -25,6 +25,7 @@ services:
       OFERTAS_RENDERS: "2"                # vídeos de Ofertas gerados ao mesmo tempo (1)
       OFERTAS_FUNDO: "1"                  # remoções de fundo ao mesmo tempo; usa um modelo de IA pesado (1)
       INDOOR_THREADS: "24"                # requisições ao mesmo tempo; bem acima das vagas acima para nada esperar na porta (6)
+      INDOOR_RETENCAO_DIAS: "7"           # apaga edições de Imagens/Vídeos e vídeos gerados de Ofertas parados há 7 dias (modules/retencao.py)
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"

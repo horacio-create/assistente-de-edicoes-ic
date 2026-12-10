@@ -182,7 +182,7 @@ $('preview-prev').onclick=()=>{previewIndex=(previewIndex-1+exportIds.length)%ex
 $('refresh-history').onclick=()=>loadHistory().catch(e=>toast(e.message));window.onbeforeunload=e=>{if(dirty||busy||(info.portable&&job?.media?.length)){e.preventDefault();e.returnValue='';}};
 // a resposta pode chegar antes dos últimos scripts da página (conta.js, home.js): espera o DOM terminar de carregar
 const pageReady=new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r,{once:true}):r());
-Promise.all([request('/api/info'),pageReady]).then(([value])=>{info=value;$('system-version').textContent='v'+value.version;if(value.auth)applyAccess(value);applyBrand(value.brand);return showView('home');}).catch(e=>toast(e.message));
+Promise.all([request('/api/info'),pageReady]).then(([value])=>{info=value;$('system-version').textContent='v'+value.version;if(value.retencaoDias){$('recent-retencao').textContent=`Edições sem alteração há ${value.retencaoDias} dias são apagadas automaticamente, com as mídias. Exporte o que precisar guardar.`;$('of-retencao').textContent=`Vídeos gerados há mais de ${value.retencaoDias} dias são apagados automaticamente. Baixe ou exporte os que precisar guardar.`;$('recent-retencao').hidden=$('of-retencao').hidden=false;}if(value.auth)applyAccess(value);applyBrand(value.brand);return showView('home');}).catch(e=>toast(e.message));
 // Login no servidor: some da barra o que o cargo não libera e aparece quem está logado
 function applyAccess(value){
   const tools=new Set(value.modules.map(m=>m.id)),editor=tools.has('images')||tools.has('video');

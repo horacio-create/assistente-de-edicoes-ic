@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.18.0 — Retenção de 7 dias no servidor — 10/12/2026
+
+- No servidor, edições de Imagens e Vídeos sem alteração há 7 dias são apagadas automaticamente, com as mídias e logos. O registro no Histórico continua.
+- Nas Ofertas, os vídeos gerados há mais de 7 dias são apagados (o arquivo e o item da lista de vídeos), assim como as prévias de cartelas sem uso, que o app gera de novo quando o pedido é aberto. Pedidos, biblioteca de imagens, miniaturas, templates, modelos, encartes e lotes nunca são apagados.
+- A limpeza roda ao subir o servidor e a cada 6 horas. Edições recentes e a lista de vídeos das Ofertas mostram o aviso do prazo.
+- Ligada por `INDOOR_RETENCAO_DIAS` no `deploy/compose.yaml`. Sem a variável (app local), nada é apagado.
+
 ## 1.17.5 — Ofertas: tabela de tamanhos das fraldas como tag — 03/12/2026
 
 - Na leitura de encartes, a tabela de tamanhos das fraldas ("Clube de desconto · Tam · Qtd · Preço") vira tag do produto com os números. A moldura da tabela é uma imagem e os valores são texto do PDF; quando a tabela era mais alta que meia foto, ela ficava grudada na foto da fralda, vazia.
