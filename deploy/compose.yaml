@@ -18,7 +18,7 @@ services:
       # Relatórios: chave de API do Clockify, lida de deploy/.env (a CI grava o arquivo a partir do secret do GitHub)
       CLOCKIFY_API_KEY: ${CLOCKIFY_API_KEY:-}
       # Trabalhos simultâneos, dimensionados para uma e2-standard-4 (4 vCPU, 16 GB). Ao trocar de máquina, ajuste
-      # estes números junto com cpus/mem_limit abaixo. Sem eles (app local), valem os padrões entre parênteses.
+      # estes números junto com mem_limit abaixo. Sem eles (app local), valem os padrões entre parênteses.
       INDOOR_EXPORTS: "3"                 # exportações do editor em paralelo; as demais esperam na fila (2)
       INDOOR_IMPORTS: "2"                 # importações de vídeo/áudio/PDF em paralelo (2)
       INDOOR_LEVES: "6"                   # prévias, logos de MS6/EAP e vetorização em paralelo (4)
@@ -34,7 +34,7 @@ services:
       - cache:/home/indoor/.cache        # Chrome e modelo de remoção de fundo (baixados uma vez)
     shm_size: 1g                         # o Chrome usa /dev/shm; o padrão de 64 MB derruba renders (2 renders juntos)
     mem_limit: 10g                       # dos 16 GB: sobra folga para o sistema, o Docker e o Nginx/PHP/MySQL do Forge
-    cpus: 3.5                            # das 4 vCPUs: meia fica para o sistema e o Caddy responderem durante renders
+    # sem limite de cpus: o Docker recusa um valor acima das vCPUs da máquina, e isso travava o create em servidores menores
   acesso:
     # opcional: só sobe com COMPOSE_PROFILES=caddy. No servidor do Forge quem faz o HTTPS é o Nginx dele (portas 80/443).
     profiles: ["caddy"]
