@@ -60,3 +60,26 @@ class GradeMistaTests(unittest.TestCase):
         # A próxima linha não recebe a imagem verde da arte composta anterior.
         regular=next(i for i in itens if 'Teste 06' in i['nome'])
         self.assertFalse(any('unida ao fundo' in a for a in regular['avisos']))
+
+    def test_foto_embaixo_do_selo_nao_vai_para_a_fileira_de_baixo(self):
+        # Bebidas do encarte de Ano Novo Uniforça 2026: nome e selo em cima, foto colada embaixo do selo.
+        # a grade mista só entra com 25 selos ou mais na página; uma cor por oferta
+        cores=[(40+i*8,200-i*6,(i*53)%200+30) for i in range(25)]
+        with pymupdf.open() as doc:
+            pg=doc.new_page(width=600,height=1180)
+            for i in range(25):
+                x=i%5*120;y=i//5*230+20
+                pg.insert_text((x+12,y+10),f'Bebida Teste {i+1:02} 1L',fontsize=6)
+                pg.insert_image(pymupdf.Rect(x+30,y+20,x+88,y+54),stream=imagem('red',(58,34),True))
+                pg.insert_text((x+37,y+47),'9,99',fontsize=18)
+                pg.insert_text((x+2,y+45),'12,99',fontsize=11)
+                pg.insert_text((x+68,y+52),'cada',fontsize=4)
+                pg.insert_image(pymupdf.Rect(x+30,y+56,x+90,y+190),stream=imagem(cores[i],(60,134)))
+            pdf=doc.tobytes()
+        itens=extrair(pdf)
+        self.assertEqual(len(itens),25)
+        for item in itens:
+            n=int(item['nome'].split()[2])-1
+            with Image.open(io.BytesIO(item['png'])) as foto:
+                cor=foto.convert('RGB').resize((1,1)).getpixel((0,0))
+            self.assertLess(sum(abs(a-b) for a,b in zip(cor,cores[n])),12,item['nome'])

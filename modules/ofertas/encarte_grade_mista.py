@@ -46,8 +46,18 @@ def extrair_grade(page,doc,selos,objetos,imagens,spans,caracteres,precos_selo,nu
         contidos=[s[0] for s in selos if im[0].contains(centro(s[0]))]
         if 0<len(contidos)<=2 and im[0].y1>max(r.y1 for r in contidos)+altura*.5:
             fundos_compostos.append((im[0],max(r.y1 for r in contidos)))
+    # selos sem nenhuma imagem encostando por cima: a foto deles, se houver, fica embaixo
+    sem_acima=[s for s in selos if not any(o[0].y0<s[0].y0 and o[0].y1>s[0].y0-s[0].height*.6
+                                          and o[0].x0<s[0].x1 and s[0].x0-s[0].width<o[0].x1 for o in objetos)]
     for im in objetos:
-        if any(f.contains(centro(im[0])) and centro(im[0]).y>fim for f,fim in fundos_compostos):continue
+        if any(f.contains(im[0]) and centro(im[0]).y>fim for f,fim in fundos_compostos):continue  # inteira dentro: o painel da Yoki tem margem transparente sobre o molho
+        # painel sem transparência com várias ofertas (carvão e acendedor): cada uma recorta o seu lado mais adiante
+        if not im[2] and sum(im[0].contains(centro(s[0])) for s in selos)>=2:continue
+        # Foto colada embaixo de um selo, sem nome entre os dois (bebidas do encarte de Ano Novo Uniforça 2026),
+        # é desse selo, não do da fileira de baixo: fica para a faixa "foto embaixo do selo" mais adiante.
+        if any(-s[0].height*.25<=im[0].y0-s[0].y1<s[0].height and abs(centro(im[0]).x-centro(s[0]).x)<s[0].width*.75 and im[0].width<s[0].width*2
+               and not any(s[0].y1-2<=g['rect'].y0 and g['rect'].y1<=im[0].y0+2 and g['rect'].x0<im[0].x1 and im[0].x0<g['rect'].x1 for g in grupos)
+               for s in sem_acima):continue
         op=[]
         for i,selo in enumerate(selos):
             r=selo[0]
@@ -66,7 +76,7 @@ def extrair_grade(page,doc,selos,objetos,imagens,spans,caracteres,precos_selo,nu
     # Cópias encostadas da mesma imagem (4 garrafas de whisky em fila) são um produto só: as mais
     # distantes do selo ficavam de fora. Só entram cópias que não foram para outra oferta.
     soltas=[im for im in objetos if not any(im in p for p in fotos.values())
-            and not any(f.contains(centro(im[0])) and centro(im[0]).y>fim for f,fim in fundos_compostos)]
+            and not any(f.contains(im[0]) and centro(im[0]).y>fim for f,fim in fundos_compostos)]
     mudou=True
     while mudou:
         mudou=False
@@ -90,7 +100,7 @@ def extrair_grade(page,doc,selos,objetos,imagens,spans,caracteres,precos_selo,nu
         caixa=pymupdf.Rect(g[0][0])
         for im in g[1:]:caixa|=im[0]
         op=[(abs(centro(caixa).x-centro(selos[i][0]).x),i) for i in sem_foto
-            if selos[i][0].y1-2<=caixa.y0<selos[i][0].y1+selos[i][0].height*1.5
+            if selos[i][0].y1-selos[i][0].height*.25<=caixa.y0<selos[i][0].y1+selos[i][0].height*1.5
             and abs(centro(caixa).x-centro(selos[i][0]).x)<selos[i][0].width]
         if op:
             fotos[min(op)[1]].extend(g)
@@ -137,14 +147,22 @@ def extrair_grade(page,doc,selos,objetos,imagens,spans,caracteres,precos_selo,nu
             # Algumas artes trazem produto e fundo unidos em uma única imagem.
             # Recorta só a região da foto abaixo do preço, sem incluir o selo.
             fundos=[im for im in imagens if im[1] not in ids_selos and im[0].contains(centro(r))
-                    and im[0].y1>r.y1+r.height*.5 and im[0].get_area()<page.rect.get_area()*.25]
+                    and im[0].get_area()<page.rect.get_area()*.25]
+            abaixo=[im for im in fundos if im[0].y1>r.y1+r.height*.5]
             if not fundos:raise ValueError(f'Não foi possível isolar a foto de {nome}. Marque essa oferta na página.')
-            fundo=min(fundos,key=lambda im:im[0].get_area())[0]
+            fundo=min(abaixo or fundos,key=lambda im:im[0].get_area())[0]
             vizinhos=sorted([s[0] for s in selos if fundo.contains(centro(s[0])) and abs(s[0].y0-r.y0)<r.height],key=lambda s:s.x0)
             pos=vizinhos.index(r)
-            esquerda=fundo.x0+2 if pos==0 else (vizinhos[pos-1].x1+r.x0)/2
-            direita=fundo.x1-2 if pos==len(vizinhos)-1 else (r.x1+vizinhos[pos+1].x0)/2
-            recorte=pymupdf.Rect(esquerda,max(s.y1 for s in vizinhos)+3,direita,fundo.y1-2)
+            if abaixo:
+                esquerda=fundo.x0+2 if pos==0 else (vizinhos[pos-1].x1+r.x0)/2
+                direita=fundo.x1-2 if pos==len(vizinhos)-1 else (r.x1+vizinhos[pos+1].x0)/2
+                recorte=pymupdf.Rect(esquerda,max(s.y1 for s in vizinhos)+3,direita,fundo.y1-2)
+            else:
+                # painel com vários produtos lado a lado e o texto à direita de cada foto (carvão e acendedor
+                # do encarte de Ano Novo Uniforça 2026): do texto da oferta anterior até o texto desta
+                textos=[r]+([titulo['rect']] if titulo else [])+([normal[0]] if normal else [])
+                esquerda=fundo.x0+2 if pos==0 else vizinhos[pos-1].x1+2
+                recorte=pymupdf.Rect(esquerda,fundo.y0+2,min(t.x0 for t in textos)-2,fundo.y1-2)
             if recorte.is_empty or recorte.height<15:raise ValueError(f'Confira o recorte de {nome} na página.')
             png=page.get_pixmap(matrix=pymupdf.Matrix(3,3),clip=recorte,alpha=False).tobytes('png')
             area|=recorte
