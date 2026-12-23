@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.19.1 — Ofertas: encarte de Ano Novo da Uniforça — 23/12/2026
+
+- Bebidas com a foto colada embaixo do selo: cada foto ia para a oferta da fileira de baixo, e a importação parava em "Não foi possível isolar a foto de Suco De Uva Terra Sol Integral 1,5L". Agora cada garrafa fica com o próprio selo.
+- Uma arte com margem transparente (painel da Batata Palha Yoki) não engole mais a foto do produto vizinho (Molho de Tomate Predilecta).
+- Painel com dois produtos lado a lado (Carvão Phoenix e Acendedor Paraná): cada oferta recorta o seu lado, com o aviso para conferir o recorte.
+- Conferido nos 52 encartes da Uniforça de outubro a dezembro: os demais saem iguais, e o Wafer Bauducco da capa de 15 a 21.10 passa a trazer os três sabores.
+
 ## 1.19.0 — Vídeos numerados, fundo desfocado nas Imagens e painel de tarefas — 22/12/2026
 
 - Vídeos: com "Manter os nomes originais dos arquivos" marcado, a nova opção "Numerar" salva como "VT 1 - nome original", "VT 2 - …", na ordem da fila.
